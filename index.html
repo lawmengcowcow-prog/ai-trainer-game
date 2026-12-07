@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 養成工坊 · 親手訓練一個 AI</title>
+<style>
+:root{--bg:#0a0f1f;--bg2:#121a33;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.12);--text:#e9edfa;--mut:#98a3c7;--acc:#5eead4;--acc2:#a78bfa;--warn:#fbbf24;--bad:#fb7185;--good:#4ade80;--r:18px}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:radial-gradient(1200px 700px at 15% -10%,#1d2b5c 0,transparent 60%),radial-gradient(900px 600px at 100% 10%,#3a1d5c 0,transparent 55%),var(--bg);color:var(--text);min-height:100vh;line-height:1.6}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);backdrop-filter:blur(10px);position:sticky;top:0;z-index:20;background:rgba(10,15,31,.7)}
+.logo{font-weight:800;font-size:19px;letter-spacing:.5px;display:flex;gap:8px;align-items:center}
+.logo b{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;color:transparent}
+.sp{flex:1}
+.chip{padding:5px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:14px;white-space:nowrap}
+.ghost{background:var(--card);border:1px solid var(--line);padding:6px 12px;border-radius:10px;font-size:14px}
+.ghost:hover{border-color:var(--acc)}
+#stepper{display:flex;gap:6px;padding:14px 22px;overflow-x:auto}
+.step{flex:1;min-width:92px;padding:8px 10px;border-radius:12px;background:var(--card);border:1px solid var(--line);text-align:center;font-size:13px;color:var(--mut);transition:.25s}
+.step b{display:block;font-size:12px;opacity:.7}
+.step.done{color:var(--good);border-color:rgba(74,222,128,.35)}
+.step.cur{color:#06201c;background:linear-gradient(135deg,var(--acc),#7dd3fc);border-color:transparent;font-weight:700;transform:translateY(-2px);box-shadow:0 8px 24px rgba(94,234,212,.25)}
+.step.lock{opacity:.4;cursor:not-allowed}
+.step.open{cursor:pointer}
+main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;padding:0 22px 40px;max-width:1380px;margin:auto}
+@media(max-width:960px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;backdrop-filter:blur(8px);margin-bottom:16px;animation:in .4s ease both}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h2{font-size:22px;margin-bottom:4px}h3{font-size:16px;margin-bottom:8px}
+.sub{color:var(--mut);font-size:14px;margin-bottom:14px}
+.grid{display:grid;gap:12px}.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:700px){.g3,.g4{grid-template-columns:1fr 1fr}}
+.tile{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:14px;transition:.2s}
+.tile.sel{border-color:var(--acc);background:rgba(94,234,212,.09);box-shadow:0 0 0 2px rgba(94,234,212,.2)}
+.tile.click{cursor:pointer}.tile.click:hover{transform:translateY(-2px);border-color:var(--acc2)}
+.big{font-size:30px;font-weight:800}
+.btn{background:linear-gradient(135deg,var(--acc),#7dd3fc);color:#04211d;font-weight:700;padding:11px 20px;border-radius:12px;transition:.2s}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn.sec{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.btn.sm{padding:6px 12px;font-size:14px;border-radius:9px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mut{color:var(--mut)}.good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.bar{height:10px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--acc),#7dd3fc);transition:width .5s}
+.stack{display:flex;height:14px;border-radius:9px;overflow:hidden;background:rgba(255,255,255,.08)}
+.stack i{display:block;transition:width .4s}
+input[type=range]{width:100%;accent-color:var(--acc)}
+select,input[type=text]{background:rgba(255,255,255,.08);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:6px 10px;font:inherit}
+select option{color:#000}
+.item{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:12px;text-align:center}
+.item .em{font-size:30px}
+.fb{display:flex;gap:2px;height:20px;align-items:flex-end;margin-top:4px}
+.fb i{display:block;width:6px;background:var(--acc);border-radius:2px 2px 0 0;opacity:.8}
+.lbl{font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid}
+.coach{position:sticky;top:76px;align-self:start}
+.mascot{display:flex;justify-content:center;animation:fl 3.2s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-7px)}}
+.bubble{position:relative;background:rgba(255,255,255,.09);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;font-size:14px}
+.bubble:before{content:"";position:absolute;top:-8px;left:50%;border:8px solid transparent;border-top:0;border-bottom-color:rgba(255,255,255,.12)}
+.concept{border-left:3px solid var(--acc2);padding:8px 12px;background:rgba(167,139,250,.08);border-radius:0 12px 12px 0;font-size:13.5px;margin-top:10px}
+.concept b{color:var(--acc2)}
+.tip{padding:9px 12px;border-radius:11px;font-size:13.5px;margin-top:8px;border:1px solid}
+.tip.w{background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.35)}
+.tip.b{background:rgba(251,113,133,.1);border-color:rgba(251,113,133,.35)}
+.tip.g{background:rgba(74,222,128,.1);border-color:rgba(74,222,128,.35)}
+.tip.i{background:rgba(125,211,252,.1);border-color:rgba(125,211,252,.35)}
+canvas{width:100%;display:block}
+table.cm{border-collapse:collapse;width:100%;text-align:center;font-size:14px}
+table.cm td,table.cm th{padding:8px;border:1px solid var(--line)}
+.overlay{position:fixed;inset:0;background:rgba(5,8,18,.82);backdrop-filter:blur(8px);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.modal{max-width:760px;width:100%;max-height:90vh;overflow:auto;background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:26px}
+.title{text-align:center}
+.title h1{font-size:44px;margin:6px 0;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;color:transparent}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:60;width:100%;height:100%}
+.feed{font-size:13px;max-height:170px;overflow:hidden;display:flex;flex-direction:column;gap:3px}
+.feed div{animation:in .3s both;padding:3px 8px;background:rgba(255,255,255,.04);border-radius:8px}
+.check{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.check input{margin-top:6px;accent-color:var(--acc)}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:6px 4px;border-radius:9px;background:rgba(255,255,255,.07);border:1px solid var(--line);font-size:13px}
+.seg button.on{background:var(--acc);color:#04211d;font-weight:700}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<header>
+  <div class="logo">🧠 <b>AI 養成工坊</b></div>
+  <div class="sp"></div>
+  <span class="chip" id="rBudget"></span><span class="chip" id="rRep"></span><span class="chip" id="rVer"></span>
+  <button class="ghost" onclick="UI.glossary()">📖 概念手冊</button>
+  <button class="ghost" onclick="UI.menu()">☰</button>
+</header>
+<div id="stepper"></div>
+<main><section id="stage"></section><aside class="coach card" id="coach"></aside></main>
+<div id="overlay"></div>
+
+<script>
+//#LOGIC_START
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+function rng32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const FEAT=['透明度','硬度','含水量','纖維感','油汙度','金屬光澤','光線','角度'];
+const CLS=[{n:'回收',e:'♻️',c:'#38bdf8'},{n:'廚餘',e:'🍎',c:'#a3e635'},{n:'一般垃圾',e:'🗑️',c:'#fb923c'}];
+const PROTO=[
+ {e:'🧴',n:'寶特瓶',c:0,f:[.85,.5,.05,0,.05,.05]},{e:'🥫',n:'鐵罐',c:0,f:[0,.9,.08,0,.1,.9]},
+ {e:'📰',n:'報紙',c:0,f:[0,.15,.1,.9,.05,0]},{e:'📦',n:'紙箱',c:0,f:[0,.4,.05,.8,.05,0]},{e:'🫙',n:'玻璃罐',c:0,f:[.7,.95,.05,0,.05,.05]},
+ {e:'🍌',n:'香蕉皮',c:1,f:[0,.2,.8,.5,.1,0]},{e:'🍎',n:'蘋果核',c:1,f:[0,.3,.9,.3,.05,0]},{e:'🍚',n:'剩飯',c:1,f:[0,.05,.85,.05,.35,0]},{e:'🥬',n:'菜葉',c:1,f:[0,.1,.85,.6,.05,0]},
+ {e:'🍱',n:'油膩便當盒',c:2,f:[.2,.4,.3,.1,.9,0]},{e:'🧻',n:'用過衛生紙',c:2,f:[0,.05,.5,.8,.2,0]},{e:'🚬',n:'菸蒂',c:2,f:[0,.1,.2,.5,.3,0]},{e:'🛍️',n:'髒污塑膠袋',c:2,f:[.4,.1,.4,0,.6,0]},{e:'🪥',n:'舊牙刷',c:2,f:[.1,.6,.05,0,.1,.1]}
+];
+const NEWP=[{e:'🥤',n:'植物纖維杯',c:2,f:[.3,.4,.15,.65,.1,0]},{e:'🧋',n:'沾糖手搖杯',c:2,f:[.8,.45,.35,.05,.3,0]}];
+const SRC={
+ lab:{n:'實驗室棚拍',d:'乾淨、光線固定、標註準確,但跟真實世界不太像。',price:5,noise:.06,dirty:0,bsd:.03,mix:[.34,.33,.33],lerr:.02,ic:'🔬'},
+ street:{n:'街頭實拍',d:'貼近真實使用情境,雜訊多、標註較容易出錯,價格較高。',price:9,noise:.14,dirty:.15,bsd:.25,mix:[.34,.33,.33],lerr:.12,ic:'🏙️'},
+ kitchen:{n:'廚房拍攝',d:'便宜好蒐集,但幾乎都是食物殘渣。',price:4,noise:.09,dirty:.05,bsd:.1,mix:[.1,.7,.2],lerr:.05,ic:'🍳'}
+};
+const CITIES=[
+ {n:'台北',lo:121.5,la:25,w:4,d:.04,f:'🇹🇼'},{n:'東京',lo:139.7,la:35.7,w:3,d:0,f:'🇯🇵'},{n:'首爾',lo:127,la:37.5,w:2,d:.02,f:'🇰🇷'},
+ {n:'新加坡',lo:103.8,la:1.3,w:2,d:.06,f:'🇸🇬'},{n:'雪梨',lo:151.2,la:-33.9,w:2,d:.03,f:'🇦🇺'},{n:'孟買',lo:72.9,la:19,w:3,d:.14,f:'🇮🇳'},
+ {n:'倫敦',lo:-.1,la:51.5,w:3,d:.02,f:'🇬🇧'},{n:'柏林',lo:13.4,la:52.5,w:2,d:0,f:'🇩🇪'},{n:'開羅',lo:31.2,la:30,w:2,d:.12,f:'🇪🇬'},
+ {n:'拉哥斯',lo:3.4,la:6.5,w:2,d:.16,f:'🇳🇬'},{n:'聖保羅',lo:-46.6,la:-23.5,w:3,d:.1,f:'🇧🇷'},{n:'紐約',lo:-74,la:40.7,w:3,d:.05,f:'🇺🇸'},
+ {n:'洛杉磯',lo:-118.2,la:34,w:2,d:.07,f:'🇺🇸'},{n:'墨西哥城',lo:-99.1,la:19.4,w:2,d:.1,f:'🇲🇽'},{n:'多倫多',lo:-79.4,la:43.7,w:2,d:.02,f:'🇨🇦'}
+];
+function mkItem(p,noise,dirty,bsd,src){
+  const r=Math.random,f=p.f.map(v=>clamp(v+gauss(r)*noise));
+  if(dirty){f[2]=clamp(f[2]+dirty*r());f[4]=clamp(f[4]+dirty*r()*1.3)}
+  return {e:p.e,n:p.n,x:[...f,clamp(.5+gauss(r)*bsd),clamp(.5+gauss(r)*bsd)],y:p.c,l:p.c,s:src};
+}
+function pickClass(mix){let r=Math.random(),a=0;for(let i=0;i<3;i++){a+=mix[i];if(r<a)return i}return 2}
+function pickProto(c,pool=PROTO){const l=pool.filter(p=>p.c===c);return l[Math.floor(Math.random()*l.length)]}
+function genSrc(key,n){const s=SRC[key],out=[];for(let i=0;i<n;i++){const it=mkItem(pickProto(pickClass(s.mix)),s.noise,s.dirty,s.bsd,key);if(Math.random()<s.lerr){it.l=(it.y+1+Math.floor(Math.random()*2))%3}out.push(it)}return out}
+function genWorld1(drift,cd=0){
+  if(drift&&Math.random()<.3){const p=NEWP[Math.floor(Math.random()*NEWP.length)];return mkItem(p,.14,.15+cd,.25,'world')}
+  return mkItem(pickProto(pickClass([.35,.3,.35])),.14,.15+cd,.25,'world');
+}
+function genWorld(n,drift){return Array.from({length:n},()=>genWorld1(drift,0.05))}
+// ---- 小型神經網路(真的在訓練) ----
+const NIN=8,NOUT=3;
+function newModel(h,r){const g=()=>gauss(r)*.5;return{h,W1:Array.from({length:h},()=>Array.from({length:NIN},g)),b1:new Array(h).fill(0),W2:Array.from({length:NOUT},()=>Array.from({length:h},g)),b2:[0,0,0]}}
+function fwd(m,x){const a=new Array(m.h);for(let i=0;i<m.h;i++){let s=m.b1[i];const w=m.W1[i];for(let j=0;j<NIN;j++)s+=w[j]*(x[j]-.5);a[i]=Math.tanh(s)}
+  const z=[0,0,0];for(let k=0;k<NOUT;k++){let s=m.b2[k];for(let i=0;i<m.h;i++)s+=m.W2[k][i]*a[i];z[k]=s}
+  const mx=Math.max(...z),e=z.map(v=>Math.exp(v-mx)),sm=e[0]+e[1]+e[2];return{a,p:e.map(v=>v/sm)}}
+function predict(m,x){const {p}=fwd(m,x);let c=0;if(p[1]>p[c])c=1;if(p[2]>p[c])c=2;return{cls:c,conf:p[c]}}
+function trainEpoch(m,data,lr,bs,r){
+  const idx=data.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
+  for(let s=0;s<idx.length;s+=bs){const B=idx.slice(s,s+bs);
+    const gW1=m.W1.map(w=>w.map(()=>0)),gb1=new Array(m.h).fill(0),gW2=m.W2.map(w=>w.map(()=>0)),gb2=[0,0,0];
+    for(const q of B){const d=data[q],{a,p}=fwd(m,d.x);const dz=[p[0]-(d.l===0),p[1]-(d.l===1),p[2]-(d.l===2)];
+      const da=new Array(m.h).fill(0);
+      for(let k=0;k<NOUT;k++){gb2[k]+=dz[k];for(let i=0;i<m.h;i++){gW2[k][i]+=dz[k]*a[i];da[i]+=dz[k]*m.W2[k][i]}}
+      for(let i=0;i<m.h;i++){const ds=da[i]*(1-a[i]*a[i]);gb1[i]+=ds;for(let j=0;j<NIN;j++)gW1[i][j]+=ds*(d.x[j]-.5)}}
+    const k=lr/B.length;
+    for(let i=0;i<m.h;i++){m.b1[i]-=k*gb1[i];for(let j=0;j<NIN;j++)m.W1[i][j]-=k*gW1[i][j]}
+    for(let o=0;o<NOUT;o++){m.b2[o]-=k*gb2[o];for(let i=0;i<m.h;i++)m.W2[o][i]-=k*gW2[o][i]}}
+}
+function evalSet(m,data,useTrue){let L=0,ok=0;const cm=[[0,0,0],[0,0,0],[0,0,0]];
+  for(const d of data){const {p}=fwd(m,d.x),y=useTrue?d.y:d.l;L+=-Math.log(Math.max(p[y],1e-7));let c=0;if(p[1]>p[c])c=1;if(p[2]>p[c])c=2;if(c===y)ok++;cm[y][c]++}
+  const n=Math.max(1,data.length);let loss=L/n;if(!isFinite(loss))loss=9;return{loss:Math.min(loss,9),acc:ok/n,cm}}
+const clone=o=>JSON.parse(JSON.stringify(o));
+function recalls(cm){return cm.map((r,i)=>{const s=r[0]+r[1]+r[2];return s?r[i]/s:1})}
+function splitData(data,seed){const r=rng32(seed),a=data.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}const nv=Math.max(4,Math.round(a.length*.2));return{val:a.slice(0,nv),tr:a.slice(nv)}}
+//#LOGIC_END
+
+// ================= 遊戲狀態 =================
+const START={stage:0,max:1,budget:150,rep:50,target:85,data:[],cfg:{h:10,lr:.1,ep:60,bs:16,best:true},train:null,stale:false,eval:null,test:null,pub:null,sim:null,fb:[],fbRev:null,drift:null,phase:0,cleans:0,quiz:null,forced:false,subsidy:0,done:false,seed:7};
+let S=clone(START);
+const $=q=>document.querySelector(q);
+const SAVE='ai-trainer-save-v1';
+function save(){try{const c={...S};localStorage.setItem(SAVE,JSON.stringify(c))}catch(e){}}
+function load(){try{const t=localStorage.getItem(SAVE);if(t){S={...clone(START),...JSON.parse(t)};return true}}catch(e){}return false}
+const hasSave=()=>{try{return !!localStorage.getItem(SAVE)}catch(e){return false}};
+
+// ================= 吉祥物 =================
+function mascot(mood='idle'){
+  const eyes={idle:'<circle cx="62" cy="76" r="7" fill="#5eead4"/><circle cx="98" cy="76" r="7" fill="#5eead4"/>',
+   happy:'<path d="M54 80q8-14 16 0M90 80q8-14 16 0" stroke="#5eead4" stroke-width="5" fill="none" stroke-linecap="round"/>',
+   sad:'<circle cx="62" cy="78" r="6" fill="#7dd3fc"/><circle cx="98" cy="78" r="6" fill="#7dd3fc"/><path d="M52 66l18 4M108 66l-18 4" stroke="#7dd3fc" stroke-width="3" stroke-linecap="round"/>',
+   dizzy:'<path d="M55 70l14 14M69 70l-14 14M91 70l14 14M105 70l-14 14" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>',
+   think:'<circle cx="62" cy="76" r="7" fill="#a78bfa"/><circle cx="98" cy="72" r="7" fill="#a78bfa"/>'}[mood]||'';
+  const mouth={idle:'M68 98q12 8 24 0',happy:'M62 94q18 20 36 0',sad:'M68 106q12-10 24 0',dizzy:'M66 102q7-7 14 0t14 0',think:'M72 100h16'}[mood];
+  return `<svg width="150" height="150" viewBox="0 0 160 160"><defs><linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>
+  <line x1="80" y1="22" x2="80" y2="40" stroke="#a78bfa" stroke-width="4"/><circle cx="80" cy="18" r="7" fill="#fbbf24"><animate attributeName="opacity" values="1;.3;1" dur="1.6s" repeatCount="indefinite"/></circle>
+  <rect x="26" y="38" width="108" height="96" rx="38" fill="url(#gb)"/><rect x="38" y="52" width="84" height="62" rx="26" fill="#0b1226"/>
+  ${eyes}<path d="${mouth}" stroke="#5eead4" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <circle cx="46" cy="96" r="6" fill="#fb7185" opacity=".35"/><circle cx="114" cy="96" r="6" fill="#fb7185" opacity=".35"/>
+  <circle cx="22" cy="86" r="9" fill="#a78bfa"/><circle cx="138" cy="86" r="9" fill="#7dd3fc"/><rect x="58" y="132" width="16" height="10" rx="4" fill="#a78bfa"/><rect x="86" y="132" width="16" height="10" rx="4" fill="#7dd3fc"/></svg>`;
+}
+let say={mood:'idle',text:'你好,我是小芯!我什麼都不懂,請你把我訓練成垃圾分類高手。'};
+const COACH={
+ 1:['任務與目標','AI 專案的第一步不是寫程式,而是<b>把問題講清楚</b>:輸入是什麼、輸出是什麼、怎樣才算成功。「成功標準」要事先訂,才不會事後自己放水。'],
+ 2:['資料就是教材','AI 不是天生會判斷,它只能從<b>你給的例子</b>學。資料的<b>數量、多樣性、代表性</b>決定上限。只看過實驗室照片的 AI,到街上會傻眼(這叫「資料偏差」)。'],
+ 3:['垃圾進,垃圾出','Garbage in, garbage out。標註錯誤的資料會讓 AI 學到錯誤規則。真實專案裡,<b>資料清洗與標註常佔 60% 以上的時間</b>。'],
+ 4:['模型的容量','模型的「腦容量」用<b>神經元數量</b>衡量。太小學不會(欠擬合),太大又容易死背(過擬合),還更耗算力與電費。沒有永遠最好的選擇,只有取捨。'],
+ 5:['訓練 = 反覆修正','每一輪(epoch),AI 看一次資料、算出<b>誤差(loss)</b>、再微調內部權重。<b>學習率</b>是每次修正的步伐:太大會震盪,太小學不動。留意<b>驗證曲線</b>:它上升就是在死背。'],
+ 6:['考試要用沒看過的題','<b>訓練集</b>練習、<b>驗證集</b>調整、<b>測試集</b>最終考試,三者不可混用。訓練分數高不代表真的會。看<b>混淆矩陣</b>才知道它到底錯在哪。'],
+ 7:['上線 = 推論服務','訓練完成後,模型被打包成服務,全世界的人送資料進來、你回傳預測,這叫<b>推論(inference)</b>。上線要考慮:<b>信心門檻、流量限制、說明文件(模型卡)</b>與惡意輸入。'],
+ 8:['AI 需要持續維運','世界會變(新包材上市),模型卻不會自己變,這叫<b>資料漂移</b>。維運要<b>收集回饋、審核資料、重新訓練、發新版</b>。回饋也可能被惡意污染(資料投毒),不能全收。']
+};
+function renderCoach(){
+  const c=COACH[S.stage];
+  $('#coach').innerHTML=`<div class="mascot" id="mas">${mascot(say.mood)}</div><div class="bubble" id="bub">${say.text}</div>${c?`<div class="concept"><b>📘 ${c[0]}</b><br>${c[1]}</div>`:''}`;
+}
+function setSay(mood,text){say={mood,text};const m=$('#mas'),b=$('#bub');if(m)m.innerHTML=mascot(mood);if(b)b.innerHTML=text}
+
+// ================= 圖表 =================
+function setupCanvas(c,h){const d=window.devicePixelRatio||1,w=c.clientWidth||600;c.width=w*d;c.height=h*d;c.style.height=h+'px';const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w,h}}
+function lineChart(c,series,o={}){
+  if(!c)return;const {x,w,h}=setupCanvas(c,o.h||200),pad={l:36,r:10,t:10,b:22},ymin=o.ymin??0,ymax=o.ymax??1,n=o.n||Math.max(...series.map(s=>s.data.length),2);
+  x.clearRect(0,0,w,h);x.font='11px sans-serif';x.fillStyle='#98a3c7';x.strokeStyle='rgba(255,255,255,.1)';x.textAlign='right';
+  for(let i=0;i<=4;i++){const yy=pad.t+(h-pad.t-pad.b)*i/4;x.beginPath();x.moveTo(pad.l,yy);x.lineTo(w-pad.r,yy);x.stroke();x.fillText((ymax-(ymax-ymin)*i/4).toFixed(o.dec??1),pad.l-4,yy+4)}
+  const X=i=>pad.l+(w-pad.l-pad.r)*i/(n-1),Y=v=>pad.t+(h-pad.t-pad.b)*(1-(clamp(v,ymin,ymax)-ymin)/(ymax-ymin));
+  (o.marks||[]).forEach(m=>{x.strokeStyle=m.c||'#fbbf24';x.setLineDash([4,4]);x.beginPath();x.moveTo(X(m.i),pad.t);x.lineTo(X(m.i),h-pad.b);x.stroke();x.setLineDash([]);x.fillStyle=m.c||'#fbbf24';x.textAlign='left';x.fillText(m.t,X(m.i)+4,pad.t+10)});
+  if(o.hline!=null){x.strokeStyle='rgba(74,222,128,.6)';x.setLineDash([6,4]);x.beginPath();x.moveTo(pad.l,Y(o.hline));x.lineTo(w-pad.r,Y(o.hline));x.stroke();x.setLineDash([])}
+  series.forEach(s=>{x.strokeStyle=s.color;x.lineWidth=2.2;x.beginPath();s.data.forEach((v,i)=>{i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v))});x.stroke()});
+  x.fillStyle='#98a3c7';x.textAlign='center';x.fillText(o.xl||'',w/2,h-4);
+  let lx=pad.l+6;series.forEach(s=>{x.fillStyle=s.color;x.fillRect(lx,h-pad.b-18,10,3);x.fillStyle='#cbd5f5';x.textAlign='left';x.fillText(s.label,lx+14,h-pad.b-14);lx+=s.label.length*12+34});
+}
+function netDraw(c,m){
+  if(!c||!m)return;const {x,w,h}=setupCanvas(c,250);x.clearRect(0,0,w,h);
+  const ix=40,hx=w/2,ox=w-40,py=(i,n)=>20+(h-40)*(n===1?.5:i/(n-1));
+  for(let i=0;i<m.h;i++)for(let j=0;j<NIN;j++){const v=m.W1[i][j];x.strokeStyle=v>0?`rgba(94,234,212,${Math.min(.7,Math.abs(v)/3)})`:`rgba(251,113,133,${Math.min(.7,Math.abs(v)/3)})`;x.lineWidth=Math.min(2.4,.3+Math.abs(v)/2);x.beginPath();x.moveTo(ix,py(j,NIN));x.lineTo(hx,py(i,m.h));x.stroke()}
+  for(let k=0;k<NOUT;k++)for(let i=0;i<m.h;i++){const v=m.W2[k][i];x.strokeStyle=v>0?`rgba(94,234,212,${Math.min(.7,Math.abs(v)/3)})`:`rgba(251,113,133,${Math.min(.7,Math.abs(v)/3)})`;x.lineWidth=Math.min(2.4,.3+Math.abs(v)/2);x.beginPath();x.moveTo(hx,py(i,m.h));x.lineTo(ox,py(k,NOUT));x.stroke()}
+  x.fillStyle='#e9edfa';x.font='11px sans-serif';
+  for(let j=0;j<NIN;j++){x.beginPath();x.arc(ix,py(j,NIN),5,0,7);x.fillStyle='#7dd3fc';x.fill();x.fillStyle='#98a3c7';x.textAlign='left';x.fillText(FEAT[j],ix-34>0?4:0,py(j,NIN)-8)}
+  for(let i=0;i<m.h;i++){x.beginPath();x.arc(hx,py(i,m.h),m.h>20?3:5,0,7);x.fillStyle='#a78bfa';x.fill()}
+  for(let k=0;k<NOUT;k++){x.beginPath();x.arc(ox,py(k,NOUT),9,0,7);x.fillStyle=CLS[k].c;x.fill();x.fillStyle='#e9edfa';x.textAlign='right';x.fillText(CLS[k].n,ox-13,py(k,NOUT)+4)}
+}
+// ================= 彩帶 =================
+function confetti(){const c=$('#confetti'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;const P=Array.from({length:140},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,vy:2+Math.random()*4,vx:-1+Math.random()*2,s:5+Math.random()*7,c:['#5eead4','#a78bfa','#fbbf24','#fb7185','#7dd3fc'][Math.floor(Math.random()*5)],r:Math.random()*6}));
+  let t=0;(function f(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=.1;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});if(++t<200)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)})()}
+
+// ================= 共用 =================
+const pct=v=>(v*100).toFixed(0)+'%';
+function itemCard(it,extra=''){return `<div class="item"><div class="em">${it.e}</div><div>${it.n}</div>${extra}</div>`}
+function featBars(x){return `<div class="fb">${x.slice(0,6).map(v=>`<i style="height:${Math.max(2,v*20)}px"></i>`).join('')}</div>`}
+function lbl(l){const c=CLS[l];return `<span class="lbl" style="color:${c.c};border-color:${c.c}">${c.e}${c.n}</span>`}
+function dataStats(d=S.data){const bc=[0,0,0],bs={lab:0,street:0,kitchen:0};let bad=0;d.forEach(i=>{bc[i.l]++;bs[i.s]++;if(i.l!==i.y)bad++});return{bc,bs,bad,n:d.length}}
+function resBar(){$('#rBudget').textContent='💰 預算 '+Math.round(S.budget);$('#rRep').textContent='⭐ 信譽 '+Math.round(S.rep);$('#rVer').textContent=S.pub?'🌍 '+S.pub.ver+' 運行中':'🛠️ 開發中'}
+const NAMES=['定義問題','蒐集資料','清洗標註','選擇模型','訓練','評估考試','世界發布','維運迭代'];
+function stepper(){
+  $('#stepper').innerHTML=NAMES.map((n,i)=>{const k=i+1,cls=k===S.stage?'cur':k<S.stage?'done open':k<=S.max?'open':'lock';
+    return `<div class="step ${cls}" ${k<=S.max?`onclick="go(${k})"`:''}><b>第 ${k} 關</b>${k<S.stage?'✔ ':''}${n}</div>`}).join('');
+}
+function go(n){stopTrain();S.stage=n;save();render();window.scrollTo({top:0,behavior:'smooth'})}
+function next(){S.max=Math.max(S.max,S.stage+1);go(S.stage+1)}
+function backBtn(){return S.stage>1?`<button class="btn sec" onclick="go(${S.stage-1})">← 上一關</button>`:''}
+function overlay(html){const o=$('#overlay');o.innerHTML=html?`<div class="overlay" onclick="if(event.target===this)UI.close()"><div class="modal">${html}</div></div>`:''}
+
+// ================= 關卡 1 =================
+function s1(){
+  const tg=[[75,'保守','容易達成,但上線後可能被批評不夠準'],[85,'標準','多數實務專案的合理目標'],[92,'挑戰','真實世界很雜訊,需要高品質資料與調校']];
+  const q=S.quiz;
+  return `<div class="card"><h2>🎯 第 1 關:定義問題</h2><div class="sub">先想清楚要解決什麼,再動手。</div>
+  <div class="grid g3" style="align-items:center;text-align:center">
+   <div class="tile"><div class="big">📸</div><b>輸入</b><div class="mut" style="font-size:13px">一件垃圾的 8 個觀察值<br>(透明度、含水量、油汙度…)</div></div>
+   <div class="tile"><div class="big">🤖 → ?</div><b>AI(小芯)</b><div class="mut" style="font-size:13px">從例子學規則<br>目前什麼都不會</div></div>
+   <div class="tile"><div class="big">♻️🍎🗑️</div><b>輸出</b><div class="mut" style="font-size:13px">三選一:回收 / 廚餘 / 一般垃圾</div></div></div>
+  <h3 style="margin-top:18px">設定成功標準(測試集準確率)</h3>
+  <div class="grid g3">${tg.map(t=>`<div class="tile click ${S.target===t[0]?'sel':''}" onclick="act.target(${t[0]})"><div class="big">${t[0]}%</div><b>${t[1]}</b><div class="mut" style="font-size:13px">${t[2]}</div></div>`).join('')}</div></div>
+  <div class="card"><h3>🧐 小測驗:下面哪一個「不適合」只靠 AI 全自動決定?</h3>
+  ${[['A. 分辨垃圾要放哪個桶',0],['B. 自動判斷某位員工是否「值得被錄用」',1],['C. 辨識信件是否為垃圾郵件',0]].map(o=>`<div class="tile click ${q!=null&&q.v===o[0]?(o[1]?'sel':''):''}" style="margin-bottom:8px" onclick="act.quiz('${o[0]}',${o[1]})">${o[0]}</div>`).join('')}
+  ${q?`<div class="tip ${q.ok?'g':'w'}">${q.ok?'答對了!涉及個人權益與倫理的重大決定,應有人類審核並檢查偏見,不能全交給 AI。':'再想想:涉及人的權益(錄用、貸款、醫療)風險高、容易有偏見,必須有人類把關。'}</div>`:''}
+  </div>
+  <div class="row"><button class="btn" onclick="act.start()">確認任務,開始蒐集資料 →</button></div>`;
+}
+// ================= 關卡 2 =================
+function s2(){
+  const st=dataStats(),tot=st.n||1;
+  const tips=[];
+  if(st.n<60)tips.push(['w','資料偏少:少於 60 筆時,AI 很難抓到穩定規則。']);
+  if(st.n>=20&&Math.min(...st.bc)/tot<.15)tips.push(['w','類別失衡:有類別少於 15%,AI 會偏向多數類別。']);
+  const used=Object.values(st.bs).filter(v=>v>0).length;
+  if(st.n>=30&&used===1)tips.push(['w','資料來源單一:只有一種場景,AI 到真實世界可能水土不服。']);
+  if(st.bs.street===0&&st.n>=30)tips.push(['i','還沒有「街頭實拍」資料,而上線後使用者就在街頭。']);
+  const sample=S.data.slice(-12).reverse();
+  return `<div class="card"><h2>🗂️ 第 2 關:蒐集資料</h2><div class="sub">預算有限,每包 10 筆。想想:哪些資料最像「真實世界」?</div>
+  <div class="grid g3">${Object.entries(SRC).map(([k,s])=>`<div class="tile"><div class="big">${s.ic}</div><b>${s.n}</b>
+   <div class="mut" style="font-size:13px;min-height:60px">${s.d}</div><div class="mut" style="font-size:13px">每包 💰${s.price} · 已有 <b style="color:var(--text)">${st.bs[k]}</b> 筆</div>
+   <div class="row" style="margin-top:8px"><button class="btn sm" ${S.budget<s.price?'disabled':''} onclick="act.buy('${k}',1)">+10</button><button class="btn sm sec" ${S.budget<s.price*3?'disabled':''} onclick="act.buy('${k}',3)">+30</button></div></div>`).join('')}</div></div>
+  <div class="card"><h3>📊 目前資料集:${st.n} 筆</h3>
+  <div class="stack">${[0,1,2].map(c=>`<i style="width:${st.bc[c]/tot*100}%;background:${CLS[c].c}"></i>`).join('')}</div>
+  <div class="row mut" style="font-size:13px;margin-top:6px">${[0,1,2].map(c=>`<span>${CLS[c].e}${CLS[c].n} ${st.bc[c]}</span>`).join('')}</div>
+  ${tips.map(t=>`<div class="tip ${t[0]}">${t[1]}</div>`).join('')}
+  ${S.data.length?`<h3 style="margin-top:14px">最近蒐集的樣本(長條 = 6 個觀察值)</h3><div class="grid g4" style="grid-template-columns:repeat(6,1fr)">${sample.map(i=>itemCard(i,featBars(i.x))).join('')}</div>`:''}
+  </div>
+  <div class="row">${backBtn()}<button class="btn" ${st.n<20?'disabled':''} onclick="next()">資料夠了,去清洗 →</button>${st.n<20?'<span class="mut">至少要 20 筆</span>':''}</div>`;
+}
+// ================= 關卡 3 =================
+function s3(){
+  const st=dataStats(),q=1-st.bad/Math.max(1,st.n);
+  return `<div class="card"><h2>🧹 第 3 關:清洗與標註</h2><div class="sub">每次「質疑掃描」花 💰3,小芯會挑出 12 筆它覺得怪怪的資料,由你判斷正確類別。</div>
+  <div class="row"><div style="flex:1;min-width:200px"><div class="mut" style="font-size:13px">資料品質(標註正確率)</div><div class="bar"><i style="width:${q*100}%;background:${q>.95?'var(--good)':q>.88?'var(--warn)':'var(--bad)'}"></i></div></div><div class="big">${pct(q)}</div></div>
+  <div class="mut" style="font-size:13px;margin-top:4px">估計錯標 ${st.bad} / ${st.n} 筆</div>
+  <div class="tip i" style="margin-top:10px"><b>分類規則:</b>♻️回收=乾淨的塑膠 / 金屬 / 玻璃 / 紙類;🍎廚餘=食物殘渣;🗑️一般=油汙或髒污物、衛生紙、菸蒂、舊牙刷。</div>
+  <div class="row" style="margin-top:10px"><button class="btn" ${S.budget<3?'disabled':''} onclick="act.scan()">🔍 質疑掃描(💰3)</button></div></div>
+  <div id="scan"></div>
+  <div class="row">${backBtn()}<button class="btn" onclick="next()">去選模型 →</button>${q<.9?'<span class="warn">品質仍偏低,訓練前建議再清洗</span>':''}</div>`;
+}
+let scanItems=null;
+function scanHtml(){
+  if(!scanItems)return '';
+  return `<div class="card"><h3>小芯質疑這些資料(請點選正確類別)</h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${scanItems.map((it,i)=>`<div class="item" style="padding:12px;${it.done?'opacity:.55':''}"><div class="em">${it.e}</div><b>${it.n}</b><div class="mut">目前標為 ${lbl(it.l)}</div>
+   <div class="row" style="justify-content:center;gap:4px;margin-top:4px">${[0,1,2].map(c=>`<button class="btn sm sec" style="padding:3px 8px" ${it.done?'disabled':''} onclick="act.fix(${i},${c})">${CLS[c].e}</button>`).join('')}</div>${it.done?`<div class="${it.ok?'good':'bad'}" style="font-size:12px">${it.ok?'✔ 已確認':'✘ 你選錯了…'}</div>`:''}</div>`).join('')}</div></div>`;
+}
+// ================= 關卡 4 =================
+function s4(){
+  const M=[[3,'小腦袋','3 個神經元','快、便宜,但只能學簡單規則,複雜情況會欠擬合。'],[10,'標準腦','10 個神經元','多數情況夠用的平衡選擇。'],[32,'大腦袋','32 個神經元','表達力強,但需要更多資料,否則容易背答案;訓練也更耗算力。']];
+  return `<div class="card"><h2>🧩 第 4 關:選擇模型</h2><div class="sub">神經元越多,模型越「聰明」也越「貪吃」。</div>
+  <div class="grid g3">${M.map(m=>`<div class="tile click ${S.cfg.h===m[0]?'sel':''}" onclick="act.model(${m[0]})"><div class="big">${m[0]===3?'🐭':m[0]===10?'🐱':'🐘'}</div><b>${m[1]}</b> <span class="mut">· ${m[2]}</span><div class="mut" style="font-size:13px;margin-top:6px">${m[3]}</div></div>`).join('')}</div>
+  <div class="concept"><b>🔭 補充:真實世界怎麼做?</b> 做圖片辨識時,很少從零訓練。通常拿別人已訓練好的大模型(如 MobileNet、ResNet)當基礎,只微調最後一層,這叫<b>遷移學習</b>,可省下大量資料與算力。本遊戲為了讓你看見每個細節,用的是從零開始的小模型。</div></div>
+  <div class="row">${backBtn()}<button class="btn" onclick="next()">去訓練 →</button></div>`;
+}
+// ================= 關卡 5 =================
+let TR=null;
+function runCost(){return Math.max(1,Math.round(1+S.cfg.h*S.cfg.ep/300))}
+function lrFromSlider(v){return +(Math.pow(10,-3+v*.0035)).toFixed(4)}
+function sliderFromLr(l){return Math.round((Math.log10(l)+3)/.0035)}
+function s5(){
+  const c=S.cfg,n=S.data.length,t=S.train;
+  return `<div class="card"><h2>🏋️ 第 5 關:訓練</h2><div class="sub">調參數、按下開始,看小芯怎麼一步步變強。資料 ${n} 筆(其中 20% 留作驗證)。</div>
+  <div class="grid g2"><div>
+   <div class="row"><b>學習率</b><span class="mut" id="lrv">${c.lr}</span></div><input type="range" min="0" max="100" value="${sliderFromLr(c.lr)}" oninput="act.cfg('lr',lrFromSlider(+this.value));$('#lrv').textContent=S.cfg.lr">
+   <div class="row" style="margin-top:8px"><b>訓練輪數 (epoch)</b><span class="mut" id="epv">${c.ep}</span></div><input type="range" min="10" max="400" step="10" value="${c.ep}" oninput="act.cfg('ep',+this.value);$('#epv').textContent=S.cfg.ep;$('#cst').textContent=runCost()">
+   <div class="row" style="margin-top:8px"><b>批次大小</b><div class="seg" style="flex:1">${[8,16,32,64].map(b=>`<button class="${c.bs===b?'on':''}" onclick="act.cfg('bs',${b});go(5)">${b}</button>`).join('')}</div></div>
+   <label class="check" style="margin-top:10px"><input type="checkbox" ${c.best?'checked':''} onchange="act.cfg('best',this.checked)"><span>自動保留<b>驗證表現最好</b>的那一輪(檢查點)</span></label>
+   <div class="row" style="margin-top:12px"><button class="btn" id="goTrain" ${S.budget<runCost()||n<20?'disabled':''} onclick="act.train()">▶ 開始訓練 (💰<span id="cst">${runCost()}</span>)</button><button class="btn sec sm" onclick="act.speed()" id="spd">⏩ 加速</button></div>
+   ${S.budget<runCost()?`<div class="tip w">預算不足。<button class="btn sm" onclick="act.subsidy()">申請補助 +40(信譽 -5)</button></div>`:''}
+  </div><div><div class="mut" style="font-size:13px">網路結構(線條粗細 = 權重大小;青 = 正、粉 = 負)</div><canvas id="net"></canvas></div></div></div>
+  <div class="card"><h3>📉 誤差曲線 (Loss)</h3><canvas id="lossC"></canvas><div class="row" id="trStat" style="margin-top:6px"></div><div id="trNote"></div></div>
+  <div class="row">${backBtn()}<button class="btn" ${t&&!S.stale?'':'disabled'} onclick="next()">訓練好了,去考試 →</button>${S.stale?'<span class="warn">資料或模型設定已變動,請重新訓練</span>':''}</div>`;
+}
+let speed=1;
+function stopTrain(){if(TR){clearInterval(TR.t);TR=null}}
+function drawTrain(h,m){
+  lineChart($('#lossC'),[{data:h.tl,color:'#5eead4',label:'訓練誤差'},{data:h.vl,color:'#fb7185',label:'驗證誤差'}],{ymax:Math.max(1.2,Math.min(3,Math.max(...h.vl,...h.tl))),n:Math.max(S.cfg.ep,2),xl:'輪數 (epoch)',dec:1,h:210});
+  netDraw($('#net'),m);
+  const e=h.tl.length;$('#trStat').innerHTML=`<span class="chip">第 ${e}/${S.cfg.ep} 輪</span><span class="chip">訓練準確率 ${pct(h.ta[e-1]||0)}</span><span class="chip">驗證準確率 ${pct(h.va[e-1]||0)}</span>`;
+}
+function startTrain(){
+  const c=S.cfg,cost=runCost();S.budget-=cost;S.stale=false;S.eval=null;S.train=null;
+  const r=rng32(S.seed+S.cleans*7+S.data.length),sp=splitData(S.data,S.seed),m=newModel(c.h,r),h={tl:[],vl:[],ta:[],va:[]};
+  let best=null,bestE=0,bestL=1e9;
+  setSay('think','開始學習了!第一輪我什麼都不懂,誤差會很大…');resBar();
+  const btn=$('#goTrain');if(btn)btn.disabled=true;
+  drawTrain(h,m);
+  TR={t:setInterval(()=>{
+    for(let k=0;k<speed*2&&h.tl.length<c.ep;k++){
+      trainEpoch(m,sp.tr,c.lr,c.bs,r);const a=evalSet(m,sp.tr),b=evalSet(m,sp.val);
+      h.tl.push(a.loss);h.ta.push(a.acc);h.vl.push(b.loss);h.va.push(b.acc);
+      if(b.loss<bestL){bestL=b.loss;bestE=h.tl.length;best=c.best?clone(m):null}
+    }
+    drawTrain(h,m);
+    if(h.tl.length>=c.ep){stopTrain();
+      const fin=(c.best&&best)?best:m,a=evalSet(fin,sp.tr,false),b=evalSet(fin,sp.val,false);
+      S.train={model:fin,hist:h,cfg:clone(c),bestEpoch:bestE,trainAcc:a.acc,valAcc:b.acc,valLoss:b.loss,finalVL:h.vl[h.vl.length-1],minVL:bestL,n:S.data.length};
+      S.max=Math.max(S.max,6);
+      let note='',mood='happy',txt='訓練完成!';
+      const up=h.vl[h.vl.length-1]-bestL;
+      if(!isFinite(h.tl[h.tl.length-1])||h.tl[h.tl.length-1]>1.2&&c.lr>.8){note='<div class="tip b"><b>學習率太大:</b>每次修正跨太大步,誤差來回震盪甚至無法下降。調小一點再試。</div>';mood='dizzy';txt='頭好暈…步伐太大了!'}
+      else if(h.ta[h.ta.length-1]<.7){note='<div class="tip w"><b>學不起來(欠擬合):</b>可能是學習率太小、輪數太少、模型太小或資料品質太差。</div>';mood='sad';txt='我還是搞不懂…'}
+      else if(up>.12||h.ta[h.ta.length-1]-b.acc>.12){note=`<div class="tip w"><b>驗證誤差在第 ${bestE} 輪後反而上升:</b>小芯開始「背答案」了(過擬合)。${c.best?'你開了檢查點,已保留第 '+bestE+' 輪的版本。':'建議開啟檢查點、減少輪數,或增加資料。'}</div>`;mood='think';txt='我好像把題目背起來了…'}
+      else note='<div class="tip g">訓練曲線健康:訓練與驗證誤差一起下降。但別高興太早,還沒經過真正的考試。</div>';
+      $('#trNote').innerHTML=note;setSay(mood,txt+`(驗證準確率 ${pct(b.acc)})`);
+      const g=$('#goTrain');if(g)g.disabled=S.budget<runCost();save();
+      const nb=$('main .btn:not(.sec)');go5btn();
+    }},60)};
+}
+function go5btn(){const bs=[...document.querySelectorAll('#stage .row .btn')].filter(b=>b.textContent.includes('去考試'));bs.forEach(b=>b.disabled=false)}
+// ================= 關卡 6 =================
+function s6(){
+  if(!S.train||S.stale)return `<div class="card"><h2>📝 第 6 關:評估考試</h2><div class="tip w">請先在第 5 關完成(最新的)訓練。</div></div>`;
+  const e=S.eval;
+  if(!e)return `<div class="card"><h2>📝 第 6 關:評估考試</h2><div class="sub">現在公布「從沒給小芯看過」的真實世界考卷(240 題,來自不同城市的街頭)。</div>
+   <div class="tip i">訓練準確率 ${pct(S.train.trainAcc)} · 驗證準確率 ${pct(S.train.valAcc)} — 這兩個都只是「模擬考」。真正的成績要看測試集。</div>
+   <div class="row" style="margin-top:12px">${backBtn()}<button class="btn" onclick="act.exam()">📄 公布考卷並評分</button></div></div>`;
+  const rc=e.rec,pass=e.pass;
+  const bar=(l,v,c)=>`<div class="row"><span style="width:78px;font-size:13px">${l}</span><div class="bar" style="flex:1"><i style="width:${v*100}%;background:${c}"></i></div><b style="width:44px;text-align:right">${pct(v)}</b></div>`;
+  return `<div class="card"><h2>📝 第 6 關:評估考試</h2>
+  <div class="tip ${pass?'g':'b'}" style="font-size:16px"><b>${pass?'🎉 及格!':'❌ 未達標'}</b> 測試準確率 <b>${pct(e.acc)}</b>(目標 ${S.target}%)</div>
+  <div class="grid g2" style="margin-top:12px"><div><h3>三種分數對比</h3>${bar('訓練集',S.train.trainAcc,'#5eead4')}${bar('驗證集',S.train.valAcc,'#7dd3fc')}${bar('測試集',e.acc,pass?'#4ade80':'#fb7185')}
+   <div class="mut" style="font-size:13px;margin-top:6px">訓練 vs 測試差距越大,代表越不能舉一反三。</div></div>
+   <div><h3>混淆矩陣(列 = 正解,欄 = 小芯的答案)</h3><table class="cm"><tr><th></th>${CLS.map(c=>`<th>${c.e}</th>`).join('')}<th>召回率</th></tr>
+   ${e.cm.map((r,i)=>{const s=r[0]+r[1]+r[2]||1;return `<tr><th>${CLS[i].e}</th>${r.map((v,j)=>`<td style="background:${i===j?`rgba(74,222,128,${.1+.5*v/s})`:`rgba(251,113,133,${.7*v/s})`}">${v}</td>`).join('')}<td><b>${pct(rc[i])}</b></td></tr>`}).join('')}</table></div></div>
+  <h3 style="margin-top:14px">🩺 小芯的診斷</h3>${e.diag.map(d=>`<div class="tip ${d.k}"><b>${d.t}</b> ${d.d}</div>`).join('')}</div>
+  <div class="row">${backBtn()}<button class="btn sec" onclick="go(2)">回去補資料</button><button class="btn sec" onclick="go(5)">重新訓練</button>
+  <button class="btn" onclick="${pass?'act.toPublish()':'act.force()'}">${pass?'通過!準備世界發布 →':'仍要上線(風險自負)→'}</button></div>`;
+}
+function diagnose(e){
+  const t=S.train,st=dataStats(),d=[],gap=t.trainAcc-e.acc,minr=Math.min(...e.rec),worst=e.rec.indexOf(minr);
+  if(gap>.12)d.push({k:'w',t:'過擬合:',d:`訓練 ${pct(t.trainAcc)} 但測試只有 ${pct(e.acc)}。小芯在背答案。解法:更多元的資料、較小的模型、較少輪數、開啟檢查點。`});
+  if(t.trainAcc<.78)d.push({k:'w',t:'欠擬合:',d:'連訓練題都答不好,代表學得不夠。解法:提高資料品質、換大一點的模型、調整學習率或增加輪數。'});
+  if(minr<.65)d.push({k:'b',t:`${CLS[worst].n}召回率只有 ${pct(minr)}:`,d:'某一類被嚴重忽略,可能是該類資料太少、或跟別類太像。準確率高不等於每一類都公平。'});
+  const used=Object.entries(st.bs).filter(v=>v[1]>0);
+  if(used.length===1&&st.bs.street===0)d.push({k:'w',t:'資料偏差:',d:'你的資料只來自單一場景,而考卷是真實街頭,分布不同,這叫「分布偏移」。'});
+  if(st.bad/Math.max(1,st.n)>.06)d.push({k:'w',t:'標註雜訊:',d:`資料集仍有約 ${pct(st.bad/st.n)} 錯標,小芯學到了錯誤規則。`});
+  if(st.n<80)d.push({k:'i',t:'資料量偏少:',d:'成長空間很大,多蒐集一些多樣化資料通常是最有效的改善。'});
+  if(!d.length)d.push({k:'g',t:'沒有明顯問題。',d:'資料、模型與訓練配合得不錯。'});
+  return d;
+}
+// ================= 世界地圖與模擬 =================
+let mapBase=null,pulses=[],raf=null,simT=null,feedLines=[];
+const LAND=[
+[[-168,66],[-160,71],[-140,70],[-120,70],[-95,72],[-80,73],[-62,66],[-55,52],[-66,44],[-76,36],[-81,26],[-90,29],[-97,26],[-97,20],[-88,16],[-83,10],[-78,8],[-90,15],[-105,20],[-117,32],[-124,40],[-124,48],[-135,58],[-150,60],[-165,55]],
+[[-55,60],[-45,60],[-20,70],[-20,82],[-60,82],[-72,76]],
+[[-80,8],[-60,10],[-50,0],[-35,-6],[-40,-22],[-58,-38],[-65,-55],[-72,-52],[-72,-30],[-76,-15],[-81,-5]],
+[[-10,36],[-9,43],[-2,48],[5,52],[8,58],[5,62],[15,70],[30,71],[60,70],[100,77],[140,72],[170,70],[180,66],[160,58],[142,52],[135,43],[127,38],[122,40],[121,31],[117,23],[108,21],[106,10],[100,13],[103,1],[98,8],[93,20],[88,22],[80,15],[77,8],[72,20],[67,25],[57,25],[56,26],[52,16],[44,12],[43,16],[35,28],[32,31],[27,37],[26,40],[20,40],[16,38],[12,44],[3,43],[-5,36]],
+[[-17,21],[-10,35],[10,37],[32,31],[35,28],[43,12],[51,12],[40,-5],[40,-15],[33,-27],[20,-35],[14,-25],[12,-5],[9,4],[-8,4],[-17,14]],
+[[114,-22],[122,-18],[130,-12],[137,-12],[142,-11],[146,-19],[153,-26],[150,-37],[140,-38],[130,-32],[115,-34]],
+[[130,31],[135,33],[141,38],[142,44],[145,43],[140,36]],[[-5,50],[1,51],[-2,58],[-6,57]],
+[[95,5],[106,-6],[120,-8],[130,-3],[110,1]],[[44,-25],[50,-15],[48,-13],[43,-22]],[[172,-34],[178,-38],[173,-41],[167,-46],[171,-44]]
+];
+function inPoly(px,py,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>py)!==(yj>py)&&px<(xj-xi)*(py-yi)/(yj-yi)+xi)c=!c}return c}
+const MW=900,MH=400,proj=(lo,la)=>[(lo+180)/360*MW,(80-la)/140*MH];
+function drawMapBase(){
+  const c=document.createElement('canvas');c.width=MW;c.height=MH;const x=c.getContext('2d');
+  for(let lo=-180;lo<180;lo+=2.4)for(let la=80;la>-60;la-=2.4){if(LAND.some(P=>inPoly(lo,la,P))){const[a,b]=proj(lo,la);x.fillStyle='rgba(125,160,255,.32)';x.beginPath();x.arc(a,b,1.9,0,7);x.fill()}}
+  mapBase=c;
+}
+function mapLoop(){
+  const c=$('#map');if(!c){raf=null;return}
+  const x=c.getContext('2d');x.clearRect(0,0,MW,MH);if(mapBase)x.drawImage(mapBase,0,0);
+  CITIES.forEach(ci=>{const[a,b]=proj(ci.lo,ci.la);x.fillStyle='rgba(94,234,212,.5)';x.beginPath();x.arc(a,b,2.6,0,7);x.fill()});
+  pulses=pulses.filter(p=>p.t<1);
+  pulses.forEach(p=>{p.t+=.03;const[a,b]=proj(p.lo,p.la);x.strokeStyle=p.c;x.globalAlpha=1-p.t;x.lineWidth=2;x.beginPath();x.arc(a,b,3+p.t*22,0,7);x.stroke();x.globalAlpha=1;x.fillStyle=p.c;x.beginPath();x.arc(a,b,4,0,7);x.fill()});
+  raf=requestAnimationFrame(mapLoop);
+}
+function pickCity(){const t=CITIES.reduce((a,c)=>a+c.w,0);let r=Math.random()*t;for(const c of CITIES){r-=c.w;if(r<=0)return c}return CITIES[0]}
+function simPanel(){
+  const s=S.sim||{days:[],total:0,ok:0,bad:0,hum:0,atk:0,blk:0};
+  return `<div class="card"><div class="row"><h3 style="flex:1">🌍 ${S.pub?S.pub.name:''} · ${S.pub?S.pub.ver:''}</h3><span class="chip" id="simDay">第 ${s.days.length} 天</span></div>
+  <canvas id="map" width="${MW}" height="${MH}" style="border-radius:14px;background:rgba(0,0,0,.25)"></canvas>
+  <div class="grid g4" style="margin-top:12px;grid-template-columns:repeat(4,1fr)" id="simTiles"></div></div>
+  <div class="grid g2"><div class="card"><h3>📈 每日準確率(使用者回報)</h3><canvas id="accC"></canvas></div><div class="card"><h3>📡 即時請求</h3><div class="feed" id="feed"></div></div></div>`;
+}
+function simTiles(){
+  const s=S.sim;if(!$('#simTiles')||!s)return;const auto=s.ok+s.bad,acc=auto?s.ok/auto:0;
+  $('#simTiles').innerHTML=[['使用次數',(s.total*125).toLocaleString(),'var(--acc)'],['回報準確率',auto?pct(acc):'-','var(--good)'],['轉人工',s.hum?pct(s.hum/s.total):'0%','var(--warn)'],['攔下惡意輸入',s.blk+' / 被騙 '+s.atk,s.atk?'var(--bad)':'var(--acc2)']].map(t=>`<div class="tile"><div class="mut" style="font-size:12px">${t[0]}</div><div style="font-size:21px;font-weight:800;color:${t[2]}">${t[1]}</div></div>`).join('');
+  $('#simDay').textContent='第 '+s.days.length+' 天';
+}
+function accChart(){
+  if(!S.sim)return;const d=S.sim.days;
+  lineChart($('#accC'),[{data:d.map(x=>x.acc),color:'#5eead4',label:'每日準確率'}],{ymin:.4,ymax:1,n:42,hline:S.target/100,marks:[{i:14,t:'🆕 新包材上市',c:'#fbbf24'},...(S.pub&&S.pub.v11?[{i:28,t:'⬆ v1.1',c:'#a78bfa'}]:[])],xl:'上線天數',dec:1,h:190});
+}
+function feedAdd(t){const f=$('#feed');if(!f)return;const d=document.createElement('div');d.innerHTML=t;f.prepend(d);while(f.children.length>7)f.lastChild.remove()}
+function simRequest(drift){
+  const P=S.pub,s=S.sim,city=pickCity(),day=s.cur;s.total++;day.n++;
+  const mal=Math.random()<(P.rate?.012:.04);
+  if(mal){const x=Array.from({length:8},()=>Math.random()<.5?0:1),p=predict(P.model,x);
+    if(p.conf>=P.thr){s.atk++;feedAdd(`${city.f} ${city.n} · ☠️ 異常輸入 → <span class="bad">${CLS[p.cls].e}被騙了</span>`);pulses.push({lo:city.lo,la:city.la,t:0,c:'#fb7185'})}
+    else{s.blk++;feedAdd(`${city.f} ${city.n} · ☠️ 異常輸入 → <span class="good">已攔截</span>`);pulses.push({lo:city.lo,la:city.la,t:0,c:'#a78bfa'})}
+    return}
+  const it=genWorld1(drift,city.d),p=predict(P.model,it.x);
+  if(p.conf<P.thr){s.hum++;day.h++;feedAdd(`${city.f} ${city.n} · ${it.e}${it.n} → <span class="warn">信心不足,轉人工</span>`);pulses.push({lo:city.lo,la:city.la,t:0,c:'#fbbf24'});return}
+  const ok=p.cls===it.y;ok?(s.ok++,day.ok++):(s.bad++,day.bad++);
+  feedAdd(`${city.f} ${city.n} · ${it.e}${it.n} → ${CLS[p.cls].e}${CLS[p.cls].n} ${ok?'<span class="good">✔</span>':'<span class="bad">✘</span>'}`);
+  pulses.push({lo:city.lo,la:city.la,t:0,c:ok?'#4ade80':'#fb7185'});
+  if(!ok&&Math.random()<.5&&S.fb.length<60){const poison=Math.random()<.14;S.fb.push({e:it.e,n:it.n,x:it.x,y:it.y,l:poison?(it.y+1+Math.floor(Math.random()*2))%3:it.y,poison})}
+}
+function runSim(from,to,drift,done){
+  if(!mapBase)drawMapBase();if(!raf)mapLoop();
+  if(!S.sim)S.sim={days:[],total:0,ok:0,bad:0,hum:0,atk:0,blk:0};
+  let day=from,tick=0;clearInterval(simT);
+  simT=setInterval(()=>{
+    const s=S.sim;if(tick===0)s.cur={n:0,ok:0,bad:0,h:0};
+    for(let i=0;i<8;i++)simRequest(drift&&day>=15);
+    tick++;
+    if(tick>=5){tick=0;const d=s.cur,au=d.ok+d.bad;s.days.push({day,acc:au?d.ok/au:.5,hum:d.h});
+      S.budget+=d.ok*.12-d.bad*.25-d.h*.08-S.pub.model.h*.04;S.budget=Math.max(0,S.budget);
+      if(day>=15&&drift&&day<=17&&au&&d.ok/au<S.target/100-.05)setSay('sad','世界變了…我看到沒見過的包材,最近錯很多。使用者在回報了!');
+      day++;simTiles();accChart();resBar();
+      if(day>to){clearInterval(simT);simT=null;save();done&&done()}}
+    else simTiles();
+  },150);
+}
+// ================= 關卡 7 =================
+function s7(){
+  const P=S.pub,run=!!simT,fin=P&&S.sim&&S.sim.days.length>=14;
+  if(!P)return `<div class="card"><h2>🚀 第 7 關:世界發布</h2><div class="sub">把模型變成全世界都能使用的 AI 服務。上線前的設定,決定了它安不安全。</div>
+  <div class="grid g2"><div><b>服務名稱</b><br><input type="text" id="pName" value="小芯垃圾分類 AI" style="width:100%;margin:6px 0 12px">
+   <div class="row"><b>信心門檻</b><span class="mut" id="thrv">60%</span></div><input type="range" min="40" max="95" value="60" id="pThr" oninput="$('#thrv').textContent=this.value+'%'">
+   <div class="mut" style="font-size:13px">模型信心低於門檻 → 轉交人工確認。門檻高:更準但人工成本高;門檻低:全自動但容易出錯。</div></div>
+   <div><label class="check"><input type="checkbox" id="pRate" checked><span><b>流量限制與異常偵測</b><br><span class="mut" style="font-size:13px">降低惡意大量送出怪異輸入的影響。</span></span></label>
+   <label class="check" style="margin-top:10px"><input type="checkbox" id="pCard" checked><span><b>公開模型卡</b><br><span class="mut" style="font-size:13px">誠實說明:適用範圍、準確率、已知限制、訓練資料來源。</span></span></label></div></div>
+  <div class="tip i" style="margin-top:12px">上線後會模擬 14 天的全球使用者流量。模型 ${S.train.model.h} 個神經元,每日營運成本約 💰${(S.train.model.h*.04*1).toFixed(1)}。</div>
+  <div class="row" style="margin-top:12px">${backBtn()}<button class="btn" onclick="act.publish()">🚀 發布到全世界</button></div></div>`;
+  return `<div class="card"><h2>🚀 第 7 關:世界發布</h2><div class="sub">${run?'全世界的使用者正在使用你的 AI…':'前 14 天的營運結果出爐。'}</div></div>${simPanel()}
+  <div class="row">${backBtn()}${fin&&!run?`<button class="btn" onclick="act.toMaint()">進入維運 →</button>`:''}</div>`;
+}
+// ================= 關卡 8 =================
+function s8(){
+  const P=S.pub;if(!P||!S.sim)return `<div class="card"><h2>🔧 第 8 關:維運迭代</h2><div class="tip w">請先完成世界發布。</div></div>`;
+  const run=!!simT,n=S.sim.days.length;let body='';
+  if(S.phase===0)body=`<div class="card"><h2>🔧 第 8 關:維運迭代</h2><div class="sub">模型上線不是終點。世界會改變。</div><div class="tip i">接下來 14 天,市面上出現了兩種新包材:🥤植物纖維杯、🧋沾糖手搖杯。小芯從沒見過它們。</div><div class="row" style="margin-top:12px"><button class="btn" onclick="act.season()">⏭ 進入第二季</button></div></div>`;
+  else if(S.phase===1)body=`<div class="card"><h2>🔧 第 8 關:維運迭代</h2><div class="sub">${run?'新包材出現了,觀察準確率…':'發現資料漂移!'}</div>${!run?`<div class="tip b"><b>資料漂移:</b>輸入資料的分布和訓練時不同,模型表現下滑,但它自己不會察覺。有了使用者回報,你才有線索。使用者共留下 ${S.fb.length} 筆回饋,<b>但回饋不一定可信</b>(有人亂標、甚至惡意投毒)。</div><div class="row" style="margin-top:12px"><button class="btn" onclick="act.review()">📥 審核使用者回饋 →</button></div>`:''}</div>`;
+  else if(S.phase===2)body=reviewHtml();
+  else if(S.phase===3)body=`<div class="card"><h2>🔧 第 8 關:維運迭代</h2><div class="sub">${run?'v1.1 已上線,觀察效果…':'v1.1 上線完成。'}</div>${!run?`${S.drift?`<div class="grid g3"><div class="tile"><div class="mut">新世界測試準確率(v1.0)</div><div class="big bad">${pct(S.drift.before)}</div></div><div class="tile"><div class="mut">新世界測試準確率(v1.1)</div><div class="big good">${pct(S.drift.after)}</div></div><div class="tile"><div class="mut">被你收進訓練的回饋</div><div class="big">${S.drift.used} 筆</div></div></div>`:''}<div class="row" style="margin-top:12px"><button class="btn" onclick="act.finish()">🏁 查看最終成績單</button></div>`:''}</div>`;
+  return body+simPanel();
+}
+function reviewHtml(){
+  const r=S.fbRev||[];
+  return `<div class="card"><h2>📥 審核使用者回饋</h2><div class="sub">每筆是使用者說「正確答案應該是…」。把你覺得<b>不可信</b>的取消勾選。收錯資料,模型會被帶壞。</div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${r.map((f,i)=>`<label class="item check" style="padding:10px;align-items:center;cursor:pointer;${f.keep?'':'opacity:.4'}"><input type="checkbox" ${f.keep?'checked':''} onchange="act.toggleFb(${i},this.checked)"><div class="em">${f.e}</div><b>${f.n}</b><div class="mut">使用者說:${lbl(f.l)}</div></label>`).join('')}</div>
+  <div class="row" style="margin-top:12px"><span class="mut">已選 ${r.filter(f=>f.keep).length}/${r.length} 筆</span><button class="btn" onclick="act.retrain()">🔁 用審核後的資料微調並發布 v1.1</button></div>
+  <div id="rtp"></div></div>`;
+}
+// ================= 成績單 =================
+function report(){
+  const P=S.pub,e=S.eval,fin=S.drift?S.drift:null;
+  const accNow=fin?fin.after:e.acc,fair=Math.min(...(fin&&fin.rec?fin.rec:e.rec));
+  const sc={acc:Math.round(40*clamp(accNow/.95)),fair:Math.round(20*clamp(fair/.9)),cost:Math.round(20*clamp(S.budget/90)),safe:(P.card?5:0)+(P.rate?5:0)+(P.thr>=.5&&P.thr<=.85?5:0)+(S.fbPoisonOk===false?0:5)-(S.forced?5:0)};
+  sc.safe=Math.max(0,sc.safe);const tot=sc.acc+sc.fair+sc.cost+sc.safe;
+  const rank=tot>=85?['S','AI 訓練大師']:tot>=70?['A','資深訓練師']:tot>=55?['B','合格訓練師']:['C','見習訓練師'];
+  return {sc,tot,rank,accNow,fair};
+}
+function s9(){
+  const r=report(),sc=r.sc;
+  const row=(l,v,m,t)=>`<div class="row"><span style="width:110px">${l}</span><div class="bar" style="flex:1"><i style="width:${v/m*100}%"></i></div><b style="width:60px;text-align:right">${v}/${m}</b></div><div class="mut" style="font-size:12px;margin:-2px 0 8px 110px">${t}</div>`;
+  return `<div class="card" style="text-align:center"><div class="mascot">${mascot('happy')}</div><h2>🏁 你完成了一個 AI 的完整生命週期</h2>
+  <div class="big" style="font-size:64px;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;color:transparent">${r.rank[0]}</div><b>${r.rank[1]}</b> · 總分 ${r.tot}/100</div>
+  <div class="card"><h3>成績明細</h3>
+  ${row('準確率',sc.acc,40,`最終測試準確率 ${pct(r.accNow)}`)}${row('公平性',sc.fair,20,`最弱類別召回率 ${pct(r.fair)}(每一類都要照顧)`)}
+  ${row('成本效率',sc.cost,20,`剩餘預算 💰${Math.round(S.budget)}`)}${row('安全與責任',sc.safe,20,'模型卡、流量限制、合理的信心門檻、不收毒資料')}</div>
+  <div class="card"><h3>你親手走過的流程</h3><div class="mut">定義問題 → 蒐集資料 → 清洗標註 → 選擇模型 → 訓練 → 評估 → 上線 → 維運迭代。真實世界的 AI 產品,就是不斷重複這個循環。</div>
+  <div class="row" style="margin-top:12px"><button class="btn" onclick="act.share()">📋 複製我的成績</button><button class="btn sec" onclick="UI.glossary()">📖 概念手冊</button><button class="btn sec" onclick="act.again()">🔄 再玩一次</button></div><div id="shareMsg" class="good" style="margin-top:6px"></div></div>`;
+}
+// ================= 動作 =================
+const act={
+ target(v){S.target=v;save();go(1)},
+ quiz(v,ok){S.quiz={v,ok:!!ok};save();go(1)},
+ start(){S.max=Math.max(S.max,2);setSay('happy','好!我們從蒐集資料開始。要訓練我,得先給我「教材」。');go(2)},
+ buy(k,m){const s=SRC[k],cost=s.price*m;if(S.budget<cost)return;S.budget-=cost;S.data.push(...genSrc(k,10*m));S.stale=!!S.train;S.eval=null;save();resBar();render();setSay('idle',`收到 ${10*m} 筆「${s.n}」資料!`)},
+ scan(){if(S.budget<3)return;S.budget-=3;const bad=S.data.filter(i=>i.l!==i.y),good=S.data.filter(i=>i.l===i.y);
+   const pick=[];const nb=Math.min(bad.length,6+Math.floor(Math.random()*3));
+   const sh=a=>a.slice().sort(()=>Math.random()-.5);pick.push(...sh(bad).slice(0,nb));pick.push(...sh(good).slice(0,12-pick.length));
+   scanItems=sh(pick).map(it=>({ref:it,e:it.e,n:it.n,l:it.l,y:it.y,done:false}));S.cleans++;resBar();$('#scan').innerHTML=scanHtml();
+   setSay('think',bad.length?'這幾筆我覺得怪怪的,你看看?':'我找不到特別奇怪的資料,看來滿乾淨的。')},
+ fix(i,c){const it=scanItems[i];if(it.done)return;it.done=true;it.ok=c===it.y;it.ref.l=c;it.l=c;S.stale=!!S.train;S.eval=null;save();$('#scan').innerHTML=scanHtml();
+   const q=1-dataStats().bad/S.data.length;const t=document.querySelector('#stage .big');if(t)t.textContent=pct(q);
+   setSay(it.ok?'happy':'sad',it.ok?'標對了!資料更乾淨了。':'糟糕,這筆你標錯了,我會學到錯的東西…')},
+ model(h){S.cfg.h=h;S.stale=!!S.train;S.eval=null;save();setSay('idle',h===3?'小腦袋…我會努力!但複雜的東西可能學不來。':h===10?'標準腦,感覺剛剛好。':'大腦袋!但資料太少我可能會死背喔。');go(4)},
+ cfg(k,v){S.cfg[k]=v;S.stale=!!S.train;S.eval=null;save()},
+ train(){if(S.budget<runCost())return;startTrain()},
+ speed(){speed=speed===1?4:1;$('#spd').textContent=speed===1?'⏩ 加速':'⏸ 一般速度'},
+ subsidy(){S.budget+=40;S.rep=Math.max(0,S.rep-5);S.subsidy++;save();go(5)},
+ exam(){S.test=genWorld(240,false);const e=evalSet(S.train.model,S.test,true);e.rec=recalls(e.cm);e.pass=e.acc>=S.target/100;e.diag=diagnose(e);S.eval=e;save();
+   if(e.pass){confetti();setSay('happy','太棒了!我考過了!')}else setSay('sad','考試沒過…讓我們看看哪裡出了問題。');render()},
+ toPublish(){S.forced=false;S.max=Math.max(S.max,7);next()},
+ force(){S.forced=true;S.rep=Math.max(0,S.rep-10);S.max=Math.max(S.max,7);next()},
+ publish(){S.pub={name:$('#pName').value||'小芯垃圾分類 AI',thr:+$('#pThr').value/100,rate:$('#pRate').checked,card:$('#pCard').checked,ver:'v1.0',model:clone(S.train.model)};
+   S.sim=null;S.fb=[];S.max=Math.max(S.max,7);pulses=[];save();setSay('happy','發布!全世界的人都能用我了!');render();
+   runSim(1,14,false,()=>{S.rep+=S.eval&&S.eval.pass?15:5;setSay('idle','前 14 天的營運順利結束。');resBar();render()})},
+ toMaint(){S.max=Math.max(S.max,8);S.stage=8;save();render()},
+ season(){S.phase=1;save();render();runSim(15,28,true,()=>{render()})},
+ review(){const pool=S.fb.slice();S.fbRev=pool.sort(()=>Math.random()-.5).slice(0,18).map(f=>({...f,keep:true}));
+   if(S.fbRev.length<6){S.fbRev=[];for(let i=0;i<12;i++){const it=genWorld1(true,.05);S.fbRev.push({e:it.e,n:it.n,x:it.x,y:it.y,l:it.y,poison:false,keep:true})}}
+   S.phase=2;save();render();setSay('think','這些回饋有些怪怪的…你要小心,別把錯的資料教給我。')},
+ toggleFb(i,v){S.fbRev[i].keep=v;render()},
+ retrain(){
+   const acc=S.fbRev.filter(f=>f.keep),pois=acc.filter(f=>f.poison||f.l!==f.y).length;S.fbPoisonOk=pois===0;
+   const add=acc.map(f=>({e:f.e,n:f.n,x:f.x,y:f.y,l:f.l,s:'fb'}));
+   const world2=genWorld(240,true),before=evalSet(S.pub.model,world2,true);
+   const m=clone(S.pub.model),r=rng32(99),all=[...S.data,...add,...add];
+   $('#rtp').innerHTML='<div class="bar" style="margin-top:12px"><i id="rtb" style="width:0%"></i></div><div class="mut" id="rtt">微調中…</div>';
+   let e=0;const tm=setInterval(()=>{for(let k=0;k<5;k++){trainEpoch(m,all,.05,16,r);e++}$('#rtb').style.width=e/100*100+'%';
+     if(e>=100){clearInterval(tm);const after=evalSet(m,world2,true);
+       S.drift={before:before.acc,after:after.acc,used:acc.length,rec:recalls(after.cm),poison:pois};
+       S.pub={...S.pub,model:m,ver:'v1.1',v11:true};S.phase=3;
+       if(pois)S.rep=Math.max(0,S.rep-8);else S.rep+=10;save();resBar();
+       if(after.acc>before.acc+.03){confetti();setSay('happy',`v1.1 上線!新世界準確率從 ${pct(before.acc)} 提升到 ${pct(after.acc)}`)}else setSay('think',`準確率 ${pct(before.acc)} → ${pct(after.acc)}。${pois?'你有收入可疑的資料,效果被拖累了。':''}`);
+       render();runSim(29,42,true,()=>render())}},80)},
+ finish(){S.done=true;S.stage=9;save();render();confetti()},
+ share(){const r=report(),t=`我在《AI 養成工坊》訓練出準確率 ${pct(r.accNow)} 的垃圾分類 AI,評級 ${r.rank[0]}(${r.rank[1]}),總分 ${r.tot}/100!`;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('#shareMsg').textContent='已複製!'}).catch(()=>{$('#shareMsg').textContent=t})},
+ again(){if(confirm('確定要重新開始?目前進度會被清除。')){localStorage.removeItem(SAVE);S=clone(START);S.stage=0;scanItems=null;render()}}
+};
+// ================= 手冊與選單 =================
+const GLOSS=[['資料集 Dataset','AI 學習用的例子集合。'],['標註 Label','替每筆資料標上正確答案。'],['特徵 Feature','描述資料的數值,例如透明度、含水量。'],['神經元 / 模型容量','模型內部可調整的運算單元,越多越能學複雜規則。'],['損失 Loss','預測與正解的差距,訓練就是讓它變小。'],['學習率 Learning rate','每次修正權重的步伐大小。'],['Epoch 輪數','把整份訓練資料完整看過一遍。'],['過擬合 Overfitting','死背訓練題,遇到新題就不會。'],['欠擬合 Underfitting','連訓練題都學不好。'],['驗證集 / 測試集','驗證集用來調整;測試集只在最後考一次。'],['混淆矩陣','列出每一類被判成哪一類的表格。'],['召回率 Recall','某一類中,AI 抓到多少比例。'],['推論 Inference','模型上線後,對新資料做預測。'],['信心門檻','信心不足時改交人工,避免亂答。'],['資料漂移 Drift','真實世界變了,模型沒跟上。'],['資料投毒','惡意提供錯誤資料,污染模型。'],['模型卡 Model card','說明模型用途、限制與風險的文件。'],['遷移學習','拿預訓練模型微調,省資料省算力。']];
+const UI={
+ close(){overlay('')},
+ glossary(){overlay(`<h2>📖 概念手冊</h2><div class="sub">遊戲中出現過的 AI 名詞</div><div class="grid g2">${GLOSS.map(g=>`<div class="tile"><b>${g[0]}</b><div class="mut" style="font-size:13.5px">${g[1]}</div></div>`).join('')}</div><div class="row" style="margin-top:14px"><button class="btn" onclick="UI.close()">關閉</button></div>`)},
+ menu(){overlay(`<h2>選單</h2><div class="row" style="margin-top:10px"><button class="btn sec" onclick="UI.close();S.stage=0;render()">回標題</button><button class="btn sec" onclick="act.again();UI.close()">重新開始</button><button class="btn" onclick="UI.close()">關閉</button></div>`)}
+};
+// ================= 渲染 =================
+function titleScreen(){
+  $('#stepper').innerHTML='';$('#coach').style.display='none';
+  $('#stage').style.gridColumn='1/-1';
+  $('#stage').innerHTML=`<div class="card title" style="padding:40px 20px"><div class="mascot">${mascot('happy')}</div><h1>AI 養成工坊</h1>
+  <p class="mut" style="max-width:560px;margin:8px auto 20px">你是 AI 訓練師。從一張白紙開始,親手蒐集資料、清洗、訓練、考試、上線,最後讓全世界使用,並持續維運。每一個操作背後都是真實的 AI 原理,而且小芯真的在你的瀏覽器裡學習。</p>
+  <div class="grid g4" style="max-width:820px;margin:0 auto 22px;grid-template-columns:repeat(4,1fr)">${[['🗂️','資料'],['🏋️','訓練'],['📝','評估'],['🌍','上線']].map(x=>`<div class="tile"><div class="big">${x[0]}</div>${x[1]}</div>`).join('')}</div>
+  <div class="row" style="justify-content:center"><button class="btn" onclick="newGame()">🚀 開始新遊戲</button>${hasSave()?'<button class="btn sec" onclick="cont()">▶ 繼續遊戲</button>':''}</div>
+  <div class="mut" style="font-size:13px;margin-top:14px">約 30–40 分鐘 · 不需要任何程式基礎 · 資料只存在你的瀏覽器</div></div>`;
+}
+function newGame(){localStorage.removeItem(SAVE);S=clone(START);S.stage=1;scanItems=null;say={mood:'idle',text:'你好,我是小芯!我什麼都不懂,請你把我訓練成垃圾分類高手。'};render()}
+function cont(){load();if(S.stage===0)S.stage=1;render()}
+function render(){
+  resBar();
+  if(S.stage===0){titleScreen();return}
+  $('#coach').style.display='';$('#stage').style.gridColumn='';
+  stepper();renderCoach();
+  const f=[null,s1,s2,s3,s4,s5,s6,s7,s8,s9][S.stage];
+  $('#stage').innerHTML=f();
+  if(S.stage===3)$('#scan').innerHTML=scanHtml();
+  if(S.stage===5){const h=S.train?S.train.hist:{tl:[],vl:[],ta:[],va:[]};requestAnimationFrame(()=>{drawTrain(h,S.train?S.train.model:newModel(S.cfg.h,rng32(1)))})}
+  if(S.stage===7||S.stage===8){if(!mapBase)drawMapBase();requestAnimationFrame(()=>{if(!raf)mapLoop();simTiles();accChart()})}
+}
+addEventListener('resize',()=>{if(S.stage===5&&!TR){const h=S.train?S.train.hist:{tl:[],vl:[],ta:[],va:[]};drawTrain(h,S.train?S.train.model:newModel(S.cfg.h,rng32(1)))}if(S.stage>=7)accChart()});
+S.stage=0;render();
+</script>
+</body>
+</html>
